@@ -1,0 +1,3 @@
+/** True only in the standalone app build (`npm run build:app`): no server, no network, no robot. Vite replaces __APP__; under tsx it is undefined, so false. */
+declare const __APP__: boolean | undefined;
+export const APP: boolean = typeof __APP__ !== 'undefined' && __APP__;

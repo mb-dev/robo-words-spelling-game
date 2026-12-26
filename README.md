@@ -30,7 +30,7 @@ npm run build
 npm start          # http://localhost:8000
 ```
 
-Open http://localhost:8000. The first time, there are no children yet, so the game opens a "create a child profile" page. Enter a name, say roughly where the child is, and press **Create profile**. Robo then runs a three-minute warm-up to find the right level.
+Open http://localhost:8000. The first time, there are no children yet, so the game opens a short sign-up, one question per page. Enter a name, say roughly where the child is, pick how Robo checks words, and press **Meet Robo**. Robo then runs a three-minute warm-up to find the right level.
 
 Everything the game needs is in this folder. Progress is saved in `data/robo2.sqlite3` (created on first run). To use another port or database: `node server.mjs --port 8001 --db /some/path.sqlite3`. Only this computer can open the game unless you add `--host` (see below).
 
@@ -73,6 +73,19 @@ npm run profiles -- create "Sam" --start 5      # --start 0 (just starting), 5 (
 npm run profiles -- rename sam "Samantha"
 npm run profiles -- delete sam
 ```
+
+## iPad app
+
+The same game also builds as a standalone iPad app ("app mode"). It has no server, no network and no robot: progress is kept on the iPad (in the web view's storage, with a copy in native storage in case iOS clears it), and the grown-ups page sits behind a small question. Nothing leaves the device.
+
+```sh
+npm run build:app   # standalone build into dist-app/
+npm run ios:sync    # build:app, then copy it into the Capacitor iOS project in ios/
+npm run ios:open    # open ios/App/App.xcodeproj in Xcode
+npm run testflight  # build, sign, upload to TestFlight and add the build to tester groups (see the top of tools/testflight.ts)
+```
+
+Whatever is in `public/audio/` when you run `build:app` is bundled into the app, so only do that for sounds you may redistribute. The letter sounds are Phonicademy's and need the credit shown on the grown-ups page; check their licence at https://phonicademy.com/audio-license before putting the app anywhere public. Signing needs your own Apple developer team: pick it in Xcode (Signing & Capabilities), or pass `DEVELOPMENT_TEAM=...` to `xcodebuild`. The team ID is not stored in the repo.
 
 ## Robot (optional)
 
@@ -144,6 +157,8 @@ If you use recorded voice, run `npm run audio` before `npm run build` to record 
 | `src/store.ts` | Saving profiles to the server and the browser |
 | `server.mjs` | Serves `dist/`, stores profiles and the event log in SQLite |
 | `tools/` | Audio clip list and recorder, profile CLI, event log reader, fake robot |
+| `src/target.ts` | `APP`: true only in the iPad (app mode) build |
+| `ios/`, `capacitor.config.ts` | Capacitor iOS shell for the iPad app (SPM); `ios/App/App/public` is generated |
 | `deploy/` | launchd service template |
 
 ## Development
@@ -153,6 +168,7 @@ npm run lint        # Biome
 npm run typecheck   # tsc
 npm test            # node's test runner via tsx
 npm run build       # typecheck, then Vite
+npm run build:app   # standalone iPad build into dist-app/
 npx vite            # dev server on 5174; proxies /api to a game server on port 8000
 ```
 

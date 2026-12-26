@@ -2,6 +2,8 @@
  *  Recordings are optional (public/audio/ is not shipped): any clip that is missing is spoken by the device's own voice instead. */
 import { track } from './telemetry.js';
 export interface Clip { path: string; text: string }
+/** Set by vite.config.ts in the app build only: which recordings were bundled. */
+declare const __AUDIO__: { voice: boolean; letters: boolean } | undefined;
 
 let voice: HTMLAudioElement | undefined, letters: HTMLAudioElement | undefined, ctx: AudioContext | undefined;
 let turn = 0, opened = false, failed = '';
@@ -63,6 +65,7 @@ export function letterSound(letter: string) {
 }
 /** Which optional recordings are installed (used to show credits only when they are). */
 export async function audioAvailable(): Promise<{ voice: boolean; letters: boolean }> {
+  if (typeof __AUDIO__ !== 'undefined') return __AUDIO__; // app build: known when it was built (the app shell's file handler cannot be probed)
   const has = (path: string) => fetch(`/audio/${path}`, { method: 'HEAD' }).then(r => r.ok && !/text\/html/.test(r.headers.get('content-type') ?? '')).catch(() => false);
   const [voice, letters] = await Promise.all([has('r/praise_1.m4a'), has('letters/a.mp3')]);
   return { voice, letters };

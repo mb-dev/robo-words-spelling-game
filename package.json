@@ -6,20 +6,28 @@
   "type": "module",
   "scripts": {
     "build": "tsc && vite build",
+    "build:app": "tsc && vite build --mode app",
     "start": "node server.mjs --port 8000",
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc",
     "events": "node tools/events.mjs",
     "audio": "tsx tools/manifest.ts && ~/.cache/kokoro-tts/.venv/bin/python tools/make_audio.py",
     "lint": "biome check .",
-    "profiles": "tsx tools/profiles.ts"
+    "profiles": "tsx tools/profiles.ts",
+    "ios:sync": "npm run build:app && cap sync ios",
+    "ios:open": "cap open ios",
+    "testflight": "tsx tools/testflight.ts"
   },
   "dependencies": {
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/preferences": "^8.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@capacitor/cli": "^8.6.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -29,5 +37,8 @@
   },
   "engines": {
     "node": ">=24"
+  },
+  "overrides": {
+    "tar": "^8.1.2"
   }
 }

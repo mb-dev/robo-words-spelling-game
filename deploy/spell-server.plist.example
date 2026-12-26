@@ -2,6 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   macOS launchd service template: keeps Robo Words running on port 8000 and restarts it if it stops.
+  It listens on this computer only; to open it to your Wi-Fi add <string>--host</string><string>0.0.0.0</string> after the port (there is no login).
   1. Copy this file to ~/Library/LaunchAgents/com.example.robo-words.plist
   2. Replace every /path/to/... with real paths (run `which node` for the node path; use the folder you cloned the game into).
   3. Build once (npm run build), create the log folder (mkdir -p data), then:

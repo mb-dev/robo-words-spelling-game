@@ -32,7 +32,7 @@ npm start          # http://localhost:8000
 
 Open http://localhost:8000. The first time, there are no children yet, so the game opens a "create a child profile" page. Enter a name, say roughly where the child is, and press **Create profile**. Robo then runs a three-minute warm-up to find the right level.
 
-Everything the game needs is in this folder. Progress is saved in `data/robo2.sqlite3` (created on first run). To use another port or database: `node server.mjs --port 8001 --db /some/path.sqlite3`.
+Everything the game needs is in this folder. Progress is saved in `data/robo2.sqlite3` (created on first run). To use another port or database: `node server.mjs --port 8001 --db /some/path.sqlite3`. Only this computer can open the game unless you add `--host` (see below).
 
 After changing code or words, run `npm run build` again. The running server picks up the new files without a restart.
 
@@ -41,8 +41,8 @@ No sound files are included. Without them the game speaks every word, sentence, 
 ## Ways to launch it
 
 1. **This computer only.** `npm start`, then open http://localhost:8000.
-2. **Other devices on the same Wi-Fi.** Find the computer's address (on a Mac: System Settings, Wi-Fi, Details, or `ipconfig getifaddr en0`) and open `http://<computer-ip>:8000` on the iPad. The server listens on all network interfaces. Anyone on that network can open the game, so use a network you trust.
-3. **From an iPad anywhere, with Tailscale (optional).** Install [Tailscale](https://tailscale.com) on the computer and the iPad, then on the computer run `tailscale serve --bg 8000`. Tailscale prints an HTTPS address like `https://your-computer.example.ts.net/`; open it on the iPad while Tailscale is connected. Only your own devices can reach it. Other ways of reaching the computer work just as well; this is one that needs no router settings.
+2. **Other devices on the same Wi-Fi.** Start the game with `node server.mjs --port 8000 --host 0.0.0.0`, so it listens on all network interfaces. Find the computer's address (on a Mac: System Settings, Wi-Fi, Details, or `ipconfig getifaddr en0`) and open `http://<computer-ip>:8000` on the iPad. There is no login: anyone on that network can open the game and change or delete profiles, so use a network you trust.
+3. **From an iPad anywhere, with Tailscale (optional).** Install [Tailscale](https://tailscale.com) on the computer and the iPad, then on the computer run `tailscale serve --bg 8000` (no `--host` needed). Tailscale prints an HTTPS address like `https://your-computer.example.ts.net/`; open it on the iPad while Tailscale is connected. Only your own devices can reach it. Other ways of reaching the computer work just as well; this is one that needs no router settings.
 
 To keep the game running without a terminal on a Mac, copy `deploy/spell-server.plist.example` to `~/Library/LaunchAgents/`, replace the `/path/to/...` placeholders, and load it with `launchctl` (the steps are in the file). It restarts the server if it stops.
 

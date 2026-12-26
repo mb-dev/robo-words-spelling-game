@@ -25,7 +25,7 @@ node server.mjs --port 8031 --db "$(mktemp -d)/test.sqlite3"
 
 Check it answers: `curl -s localhost:8031/api/profiles` returns `{"profiles":[]}` on a fresh database. Stop only servers you started.
 
-Reaching it from other devices: same Wi-Fi at `http://<computer-ip>:8000`; or install Tailscale and run `tailscale serve --bg 8000` (an HTTPS `ts.net` address). For a Mac login service, copy `deploy/spell-server.plist.example` to `~/Library/LaunchAgents/`, replace the `/path/to/...` placeholders, and `launchctl bootstrap gui/$(id -u) <file>`.
+Reaching it from other devices: same Wi-Fi at `http://<computer-ip>:8000` if the server was started with `--host 0.0.0.0` (the default is this computer only, as there is no login); or install Tailscale and run `tailscale serve --bg 8000` (an HTTPS `ts.net` address). For a Mac login service, copy `deploy/spell-server.plist.example` to `~/Library/LaunchAgents/`, replace the `/path/to/...` placeholders, and `launchctl bootstrap gui/$(id -u) <file>`.
 
 ## Create and edit profiles
 

@@ -1,5 +1,5 @@
 // Serves the built game and keeps each child's progress in SQLite on this computer.
-//   node server.mjs --port 8000 [--db path]
+//   node server.mjs --port 8000 [--host 127.0.0.1] [--db path]
 import { createServer } from 'node:http';
 import { createReadStream, mkdirSync } from 'node:fs';
 import { stat, realpath } from 'node:fs/promises';
@@ -10,6 +10,8 @@ import { DatabaseSync } from 'node:sqlite';
 const here = dirname(fileURLToPath(import.meta.url));
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : fallback; };
 const port = Number(arg('port', '8000'));
+// This computer only, unless asked: the API has no login. `--host 0.0.0.0` opens it to the whole network.
+const host = arg('host', '127.0.0.1');
 const dbPath = resolve(arg('db', join(here, 'data', 'robo2.sqlite3')));
 mkdirSync(dirname(dbPath), { recursive: true });
 const db = new DatabaseSync(dbPath);
@@ -123,4 +125,4 @@ const server = createServer(async (req, res) => {
     if (!error.status) console.error(error);
   }
 });
-server.listen(port, '0.0.0.0', () => console.log(`Robo Words on http://localhost:${port} (progress in ${dbPath})`));
+server.listen(port, host, () => console.log(`Robo Words on http://localhost:${port} (listening on ${host}, progress in ${dbPath})`));

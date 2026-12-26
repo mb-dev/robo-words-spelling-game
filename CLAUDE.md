@@ -10,7 +10,7 @@ npm run lint        # Biome (linter only; the formatter is off, do not reformat 
 npm run typecheck   # tsc, covers src, tools, tests
 npm test            # tsx --test tests/*.test.ts
 npm run build       # tsc && vite build -> dist/
-npm start           # node server.mjs --port 8000 (data/robo2.sqlite3)
+npm start           # node server.mjs --port 8000 (data/robo2.sqlite3), this computer only; --host 0.0.0.0 opens it to the network
 npm run profiles -- list|create|rename|delete   # tools/profiles.ts, talks to a running server
 npm run events      # read the event log (read-only)
 npm run audio       # optional: record Robo's voice with Kokoro/mlx-audio into public/audio/

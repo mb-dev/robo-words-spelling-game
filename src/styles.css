@@ -301,6 +301,8 @@ h1, h2, p { margin: 0; }
 .gu-row .btn { min-height: 48px; font-size: 16px; padding: 0 18px; border-radius: 14px; box-shadow: 0 4px 0 #c3d0e8; }
 .misses span { display: inline-block; background: #ffe9e5; border-radius: 10px; padding: 2px 8px; margin: 2px 4px 2px 0; }
 .note { font-size: 14px; color: var(--muted); }
+.gu-row input.pair-address { width: 420px; } .gu-row input.pair-code { width: 160px; text-transform: uppercase; letter-spacing: 2px; }
+.gu-row input.pair-code::placeholder { letter-spacing: 2px; }
 .gu-card ul { margin: 0; padding-left: 20px; }
 
 @media (max-width: 960px) {

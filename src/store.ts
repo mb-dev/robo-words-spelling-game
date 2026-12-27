@@ -11,17 +11,18 @@ function local(): Profile[] {
 /** Native copy of the profiles JSON (app build): iOS can clear WebView storage, native Preferences survive. */
 export interface Mirror { get(): Promise<string | null | undefined>; set(json: string): Promise<void> }
 // Dynamic import behind APP: the web build and tsx tests never load Capacitor.
-const nativeMirror = (): Mirror => {
+const nativeMirror = (key: string): Mirror => {
   // Keep the module, not m.Preferences: a Capacitor plugin proxy answers `.then`, so a promise resolved with it never settles.
   const mod = () => import('@capacitor/preferences');
-  return { get: async () => (await (await mod()).Preferences.get({ key: KEY })).value, set: async json => { await (await mod()).Preferences.set({ key: KEY, value: json }); } };
+  return { get: async () => (await (await mod()).Preferences.get({ key })).value, set: async json => { await (await mod()).Preferences.set({ key, value: json }); } };
 };
 // __APP__ (not APP) so the bundler can drop the import from the web build
 declare const __APP__: boolean | undefined;
-let mirror: Mirror | undefined = typeof __APP__ !== 'undefined' && __APP__ ? nativeMirror() : undefined;
+export const nativeCopy = (key: string): Mirror | undefined => (typeof __APP__ !== 'undefined' && __APP__ ? nativeMirror(key) : undefined);
+let mirror = nativeCopy(KEY);
 /** Tests inject a fake mirror (or undefined to switch it off). */
 export const setMirror = (m: Mirror | undefined) => { mirror = m; };
-function keepLocal(profiles: Profile[]) {
+export function keepLocal(profiles: Profile[]) {
   const json = JSON.stringify(profiles);
   try { localStorage.setItem(KEY, json); } catch { /* private mode */ }
   try { mirror?.set(json).catch(() => {}); } catch { /* never block on storage */ }
@@ -38,7 +39,7 @@ async function restore(): Promise<Profile[]> {
   } catch { /* no mirror: start empty */ }
   return here;
 }
-// App build: the device copy is the only copy (the one place to mirror to native storage), and nothing touches the network.
+// App build: the device copy is complete (and mirrored to native storage), and nothing here touches the network; see pairing.ts.
 export async function loadProfiles(app = APP): Promise<{ profiles: Profile[]; online: boolean }> {
   if (APP || app) return { profiles: await restore(), online: true };
   let saved: Profile[] = [], online = false;

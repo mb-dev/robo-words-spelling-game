@@ -76,7 +76,7 @@ npm run profiles -- delete sam
 
 ## iPad app
 
-The same game also builds as a standalone iPad app ("app mode"). It has no server, no network and no robot: progress is kept on the iPad (in the web view's storage, with a copy in native storage in case iOS clears it), and the grown-ups page sits behind a small question. Nothing leaves the device.
+The same game also builds as a standalone iPad app ("app mode"). It needs no server and no network, and has no robot: progress is kept on the iPad (in the web view's storage, with a copy in native storage in case iOS clears it), and the grown-ups page sits behind a small question. Nothing leaves the device unless a grown-up [pairs it](#pairing-the-ipad-app-with-your-computer-optional).
 
 ```sh
 npm run build:app   # standalone build into dist-app/
@@ -86,6 +86,26 @@ npm run testflight  # build, sign, upload to TestFlight and add the build to tes
 ```
 
 Whatever is in `public/audio/` when you run `build:app` is bundled into the app, so only do that for sounds you may redistribute. The letter sounds are Phonicademy's and need the credit shown on the grown-ups page; check their licence at https://phonicademy.com/audio-license before putting the app anywhere public. Signing needs your own Apple developer team: pick it in Xcode (Signing & Capabilities), or pass `DEVELOPMENT_TEAM=...` to `xcodebuild`. The team ID is not stored in the repo.
+
+### Pairing the iPad app with your computer (optional)
+
+Off by default. Paired, the iPad app and the game server on your computer keep the children's progress the same, so there is a copy on the computer, and a child can carry on in the browser or on a second paired iPad. The iPad always has everything it needs: if the computer is asleep or away, playing is unchanged and the iPad catches up later.
+
+You need the server running on the computer and [Tailscale](https://tailscale.com) on both, with HTTPS certificates turned on.
+
+```sh
+tailscale serve --bg --https=8443 --set-path=/api/ipad http://127.0.0.1:8000/api/ipad   # once
+npm run pair                    # shows the address, and a code that works once, for ten minutes
+```
+
+The first command offers only the part of the server that asks for a paired iPad's token. (If you already offer the whole game with `tailscale serve --bg 8000`, skip it: that address works too, but the rest of the game there has no login.) Use `serve`, not Funnel, which would put it on the public internet.
+
+On the iPad, press and hold **Grown-ups**, answer the question, choose **Pair…** and type the address and code. **Unpair** is in the same place; both sides keep their copy. `npm run pair -- list` shows the paired iPads and `npm run pair -- remove <id>` stops a lost one.
+
+- **What is sent:** each child's profile (name, level, settings, stars, presents, words tried, answers to missed words). The event log stays off in the app.
+- **When:** when the app opens or comes back, and between games, never during one. In a browser, reload the page to see what was played on the iPad.
+- **Same child in both places:** children with the same name become one. If a child played in both places, their words are combined, the level comes from the later one, and the higher star count is kept.
+- **Deleting** a child on either side deletes them on the other. A computer that starts with an empty database never empties the iPad; it gets the children back.
 
 ## Robot (optional)
 
@@ -156,7 +176,8 @@ If you use recorded voice, run `npm run audio` before `npm run build` to record 
 | `src/audio.ts` | Recorded clips with device-voice fallback, sound effects |
 | `src/store.ts` | Saving profiles to the server and the browser |
 | `server.mjs` | Serves `dist/`, stores profiles and the event log in SQLite |
-| `tools/` | Audio clip list and recorder, profile CLI, event log reader, fake robot |
+| `pairing.mjs`, `src/pairing.ts`, `src/Pair.tsx` | Optional pairing of the iPad app: the server's part, the app's part, and its place on the grown-ups page |
+| `tools/` | Audio clip list and recorder, profile CLI, iPad pairing, event log reader, fake robot |
 | `src/target.ts` | `APP`: true only in the iPad (app mode) build |
 | `ios/`, `capacitor.config.ts` | Capacitor iOS shell for the iPad app (SPM); `ios/App/App/public` is generated |
 | `deploy/` | launchd service template |

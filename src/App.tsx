@@ -6,12 +6,13 @@ import { COLORS, JOKES, type Act } from './content/reactions.js';
 import { applyPlacement, bossReady, GEAR, localDay, MAX_PROFILES, newProfile, newProfileId, practiceWords, rungState, type Profile } from './engine.js';
 import { Play, type Session, type Snap } from './Play.js';
 import { Robot } from './Robot.js';
-import { deleteProfile, loadProfiles, loadSnap, loadWhere, saveProfile, saveSnap, saveWhere } from './store.js';
+import { deleteProfile, keepLocal, loadProfiles, loadSnap, loadWhere, saveProfile, saveSnap, saveWhere } from './store.js';
 import { pageInfo, setContext, track } from './telemetry.js';
 import { robot, robotSettings, robotType, ROBOT_TYPES, setRobotSettings, type RobotStatus } from './robots/index.js';
 import { checkGate, gatePrompt, makeGate } from './gate.js';
 import { signupCanGo, signupSteps } from './signup.js';
 import { APP } from './target.js';
+import { PairSection, usePairing } from './Pair.js';
 
 type Screen = { name: 'who' } | { name: 'home' } | { name: 'play'; session: Session; key: number } | { name: 'grownups' };
 
@@ -38,18 +39,21 @@ export function App() {
   const [, redraw] = useReducer((x: number) => x + 1, 0);
   const playKey = useRef(0);
   useEffect(() => { void loadProfiles().then(r => { setProfiles(r.profiles); setOnline(r.online); track('app_load', { ...pageInfo(), online: r.online, resumed: Boolean(boot.current?.session) }); }); }, []);
+  const paired = usePairing(screen.name, profiles, (list, renamed) => {
+    keepLocal(list); setProfiles(list); setWho(w => renamed[w] ?? w);
+  });
   if (!profiles) return <div className="loading">Waking up Robo…</div>;
   const profile = profiles.find(p => p.id === who);
   const save = (p: Profile) => { saveProfile(p, profiles, setOnline); redraw(); };
   const create = (p: Profile) => { const all = [...profiles, p]; setProfiles(all); saveProfile(p, all, setOnline); track('profile_create', { who: p.id }); };
   const remove = (p: Profile) => {
     const rest = profiles.filter(x => x.id !== p.id);
-    setProfiles(rest); void deleteProfile(p.id, rest, setOnline); track('profile_delete', { who: p.id });
+    setProfiles(rest); void deleteProfile(p.id, rest, setOnline); paired.forget(p.id); track('profile_delete', { who: p.id });
     if (who === p.id) setWho('');
   };
   const play = (session: Session) => setScreen({ name: 'play', session, key: ++playKey.current });
 
-  if (screen.name === 'grownups') return <Grownups profiles={profiles} online={online} onSave={save} onCreate={create} onDelete={remove} onBack={() => setScreen({ name: 'who' })} />;
+  if (screen.name === 'grownups') return <Grownups paired={paired} profiles={profiles} online={online} onSave={save} onCreate={create} onDelete={remove} onBack={() => setScreen({ name: 'who' })} />;
   if (profiles.length === 0) return <CreateProfile first existing={profiles} onCreate={p => { create(p); setWho(p.id); setScreen({ name: 'home' }); }} />;
   const together = screen.name === 'play' && screen.session.kind === 'together' ? screen.session : undefined;
   const partner = together && profiles.find(p => p.id === together.partner);
@@ -334,14 +338,14 @@ function CreateProfile({ existing, first, onCreate, onCancel }: { existing: Prof
   );
 }
 
-function Grownups({ profiles, online, onSave, onCreate, onDelete, onBack }: { profiles: Profile[]; online: boolean; onSave: (p: Profile) => void; onCreate: (p: Profile) => void; onDelete: (p: Profile) => void; onBack: () => void }) {
+function Grownups({ paired, profiles, online, onSave, onCreate, onDelete, onBack }: { paired: ReturnType<typeof usePairing>; profiles: Profile[]; online: boolean; onSave: (p: Profile) => void; onCreate: (p: Profile) => void; onDelete: (p: Profile) => void; onBack: () => void }) {
   const [adding, setAdding] = useState(false);
   const credits = useAudioCredits();
   return (
     <main className="grownups">
       <header className="home-top"><button className="round-btn" onClick={onBack} aria-label="Back">←</button><h1>For grown-ups</h1><div /></header>
-      <p className="note">{APP ? 'Progress is saved on this iPad.' : online ? 'Progress is saved on this computer.' : 'The computer running the game is not reachable, so changes stay on this device.'}</p>
-      {APP && <p className="note">Privacy: everything stays on this device. Robo Words collects nothing, and has no ads, no accounts and no tracking.</p>}
+      <p className="note">{APP ? (paired.on ? 'Progress is saved on this iPad and on your computer.' : 'Progress is saved on this iPad.') : online ? 'Progress is saved on this computer.' : 'The computer running the game is not reachable, so changes stay on this device.'}</p>
+      {APP && <p className="note">Privacy: {paired.on ? 'children’s names and progress go to the computer you paired, and nowhere else.' : 'everything stays on this device.'} Robo Words collects nothing, and has no ads, no accounts and no tracking.</p>}
       {!APP && <RobotSection />}
       {profiles.map(p => {
         const current = LADDER.rungs[p.rung], st = rungState(p, current.id);
@@ -372,7 +376,7 @@ function Grownups({ profiles, online, onSave, onCreate, onDelete, onBack }: { pr
                 Object.assign(p, newProfile(p.id, p.name, { letterCheck: p.letterCheck, warmupStart: p.warmupStart })); onSave(p);
               }}>Erase progress</button>
               <button className="btn soft danger" onClick={() => {
-                if (!window.confirm(`Delete ${p.name}’s profile and all of their progress? This cannot be undone.`)) return;
+                if (!window.confirm(`Delete ${p.name}’s profile and all of their progress${paired.on ? ', here and on the paired computer' : ''}? This cannot be undone.`)) return;
                 onDelete(p);
               }}>Delete profile</button>
             </div>
@@ -382,6 +386,7 @@ function Grownups({ profiles, online, onSave, onCreate, onDelete, onBack }: { pr
       {adding
         ? <CreateProfile existing={profiles} onCreate={p => { onCreate(p); setAdding(false); }} onCancel={() => setAdding(false)} />
         : <button className="btn soft" onClick={() => setAdding(true)}>+ Add a child</button>}
+      {APP && <PairSection paired={paired} />}
       <section className="card gu-card">
         <h2>How it works</h2>
         <ul>

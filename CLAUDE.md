@@ -16,6 +16,7 @@ npm run ios:open    # open the Xcode project
 npm run testflight  # tools/testflight.ts: build, sign, upload to TestFlight, add to tester groups (asks nothing; only run when a person asks)
 npm start           # node server.mjs --port 8000 (data/robo2.sqlite3), this computer only; --host 0.0.0.0 opens it to the network
 npm run profiles -- list|create|rename|delete   # tools/profiles.ts, talks to a running server
+npm run pair        # tools/pair.mjs: code for pairing the iPad app; `-- list`, `-- remove <id>`
 npm run events      # read the event log (read-only)
 npm run audio       # optional: record Robo's voice with Kokoro/mlx-audio into public/audio/
 ```
@@ -56,6 +57,8 @@ npm run build && node server.mjs --port 8031 --db "$(mktemp -d)/test.sqlite3"
 | `docs/app-icon.svg` | Source of the app icon; the 1024 px opaque PNG in the asset catalog is rendered from it. |
 | `src/telemetry.ts` | Event log client; events go to `POST /api/events`. |
 | `server.mjs` | Static server for `dist/` plus the JSON API (profiles, events). |
+| `pairing.mjs` | Server side of iPad pairing: codes, tokens, `/api/ipad/*`; also used by `tools/pair.mjs`. |
+| `src/pairing.ts`, `src/Pair.tsx` | App side: `planSync`/`mergeProfiles` (pure), `sync`, and the grown-ups section with its hook. |
 | `tools/` | `manifest.ts` (clip list, also `loadLadder()` for tests), `make_audio.py`, `profiles.ts`, `events.mjs`, `fake-tiny.mjs`. |
 | `tests/` | `node:test` files run through tsx. |
 | `deploy/spell-server.plist.example` | launchd template with placeholder paths. |
@@ -93,7 +96,13 @@ No audio is shipped. `say(clips)` in `audio.ts` tries `/audio/<path>.m4a` for ea
 
 ## App mode / iPad shell
 
-`vite build --mode app` sets `APP` (`src/target.ts`, from the `__APP__` define; false under tsx and in the web build). In app mode: nothing leaves the device (no fetch, no event log, no server), no robot (`robotTypes(true)` is just `none`), no external links, and the grown-ups page is behind `gate.ts`. Profiles live in localStorage and are mirrored to `@capacitor/preferences` by `keepLocal` in `store.ts`; if localStorage is empty on load they are restored from it. The plug-in is loaded by dynamic import behind `__APP__` so the web build and tests never see Capacitor; tests inject a fake with `setMirror`. App-only CSS hangs off `html.app`.
+`vite build --mode app` sets `APP` (`src/target.ts`, from the `__APP__` define; false under tsx and in the web build). In app mode: nothing leaves the device unless a grown-up pairs it (no fetch, no event log, no server), no robot (`robotTypes(true)` is just `none`), no external links, and the grown-ups page is behind `gate.ts`. Profiles live in localStorage and are mirrored to `@capacitor/preferences` by `keepLocal` in `store.ts`; if localStorage is empty on load they are restored from it. The plug-in is loaded by dynamic import behind `__APP__` so the web build and tests never see Capacitor; tests inject a fake with `setMirror`. App-only CSS hangs off `html.app`.
+
+### Pairing (app mode only, off by default)
+
+A grown-up types an address and a one-time code from `npm run pair`; `POST /api/ipad/pair` swaps the code for a token, kept in native Preferences (`robo2.pairing`) and stored on the server only as a hash. Everything else under `/api/ipad/` needs `Authorization: Bearer <token>`: `GET profiles` (`{profiles: [{rev, profile}], deleted: [ids]}`), `PUT profiles/:id` with `{base, profile}` (409 if the server's version is no longer `base`), `DELETE profiles/:id`, `DELETE pair`. CORS allows only `capacitor://localhost`.
+
+Keep these true: unpaired means no request at all; the event log is never sent; the game never waits for the computer; profiles are never swapped during a game (`idle`); an empty server never empties the iPad (only ids in `deleted` are followed); an address must be https; no nagging outside the grown-ups page. The web build gets a stub instead of the hook.
 
 Rules for `ios/`:
 

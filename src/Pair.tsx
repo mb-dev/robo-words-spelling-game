@@ -73,7 +73,7 @@ export function PairSection({ paired }: { paired: Paired }) {
           <button className="btn soft" disabled={paired.result === 'busy'} onClick={paired.sync}>Check now</button>
           <button className="btn soft danger" onClick={paired.disconnect}>Unpair</button>
         </div>
-        <p className="note">After unpairing, this iPad and the computer each keep their own copy.</p>
+        <p className="note">After unpairing, this iPad and the computer each keep their own copy. If the computer was off, also run <code>npm run pair -- list</code> and <code>npm run pair -- remove &lt;id&gt;</code> there.</p>
       </> : <>
         <p className="note">Optional. If you run the Robo Words server on your own computer, pairing keeps a copy of each child’s progress there, and lets them carry on in its browser version. Without it, the game works just the same.</p>
         {!open ? <div className="gu-row"><button className="btn soft" onClick={() => setOpen(true)}>Pair…</button></div> : <>

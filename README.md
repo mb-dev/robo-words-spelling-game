@@ -100,7 +100,7 @@ npm run pair                    # shows the address, and a code that works once,
 
 The first command offers only the part of the server that asks for a paired iPad's token. (If you already offer the whole game with `tailscale serve --bg 8000`, skip it: that address works too, but the rest of the game there has no login.) Use `serve`, not Funnel, which would put it on the public internet.
 
-On the iPad, press and hold **Grown-ups**, answer the question, choose **Pair…** and type the address and code. **Unpair** is in the same place; both sides keep their copy. `npm run pair -- list` shows the paired iPads and `npm run pair -- remove <id>` stops a lost one.
+On the iPad, press and hold **Grown-ups**, answer the question, choose **Pair…** and type the address and code. **Unpair** is in the same place; both sides keep their copy. If the computer was off, also run `npm run pair -- list` and `npm run pair -- remove <id>` there. The same two commands show the paired iPads and stop a lost one.
 
 - **What is sent:** each child's profile (name, level, settings, stars, presents, words tried, answers to missed words). The event log stays off in the app.
 - **When:** when the app opens or comes back, and between games, never during one. In a browser, reload the page to see what was played on the iPad.

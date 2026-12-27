@@ -23,3 +23,13 @@ ios/App/DerivedData/
 ios/capacitor-cordova-ios-plugins/
 **/.build/
 **/xcuserdata/
+# Local agent caches and private archives
+.openclaw/
+local-archive/
+# Secrets, signing files and signed builds
+.env*
+*.p8
+*.p12
+*.mobileprovision
+*.ipa
+*.xcarchive

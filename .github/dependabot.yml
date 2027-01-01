@@ -1,9 +1,11 @@
 version: 2
 updates:
-  - package-ecosystem: npm
+  - package-ecosystem: npm # also covers pnpm
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7 # same wait as minimumReleaseAge in pnpm-workspace.yaml
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -1,7 +1,7 @@
 // Pairs the iPad app with the game server on this computer.
-//   npm run pair                    make a code to type on the iPad (works once, for ten minutes)
-//   npm run pair -- list            the paired iPads
-//   npm run pair -- remove <id>     stop one iPad
+//   pnpm run pair                    make a code to type on the iPad (works once, for ten minutes)
+//   pnpm run pair list               the paired iPads
+//   pnpm run pair remove <id>        stop one iPad
 // --db path and --port n if the server does not use the defaults.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const take = (name, fallback) => { const i = args.indexOf(`--${name}`); return i < 0 ? fallback : args.splice(i, 2)[1]; };
 const dbPath = resolve(take('db', join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'robo2.sqlite3'))), port = Number(take('port', '8000'));
 const [cmd = 'code', id] = args;
-if (!existsSync(dbPath)) { console.error(`No game database at ${dbPath}. Start the game server first: npm start`); process.exit(1); }
+if (!existsSync(dbPath)) { console.error(`No game database at ${dbPath}. Start the game server first: pnpm start`); process.exit(1); }
 const pairing = openPairing(new DatabaseSync(dbPath, { timeout: 5000 }));
 const when = t => (t ? new Date(t).toLocaleString() : 'never');
 
@@ -30,4 +30,4 @@ if (cmd === 'code') {
 } else if (cmd === 'remove' && id) {
   if (pairing.revoke(id)) console.log(`Removed ${id}. It keeps its own copy of the progress but can no longer reach this computer.`);
   else { console.error(`No paired iPad with id ${id}`); process.exitCode = 1; }
-} else { console.error('Usage: npm run pair [-- list | remove <id>] [--db path] [--port 8000]'); process.exitCode = 1; }
+} else { console.error('Usage: pnpm run pair [list | remove <id>] [--db path] [--port 8000]'); process.exitCode = 1; }

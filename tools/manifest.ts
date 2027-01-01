@@ -1,4 +1,4 @@
-/** Lists every clip the game needs: npm run audio */
+/** Lists every clip the game needs: pnpm run audio */
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

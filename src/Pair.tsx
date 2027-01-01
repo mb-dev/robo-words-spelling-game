@@ -73,11 +73,11 @@ export function PairSection({ paired }: { paired: Paired }) {
           <button className="btn soft" disabled={paired.result === 'busy'} onClick={paired.sync}>Check now</button>
           <button className="btn soft danger" onClick={paired.disconnect}>Unpair</button>
         </div>
-        <p className="note">After unpairing, this iPad and the computer each keep their own copy. If the computer was off, also run <code>npm run pair -- list</code> and <code>npm run pair -- remove &lt;id&gt;</code> there.</p>
+        <p className="note">After unpairing, this iPad and the computer each keep their own copy. If the computer was off, also run <code>pnpm run pair list</code> and <code>pnpm run pair remove &lt;id&gt;</code> there.</p>
       </> : <>
         <p className="note">Optional. If you run the Robo Words server on your own computer, pairing keeps a copy of each child’s progress there, and lets them carry on in its browser version. Without it, the game works just the same.</p>
         {!open ? <div className="gu-row"><button className="btn soft" onClick={() => setOpen(true)}>Pair…</button></div> : <>
-          <p>On the computer, run <code>npm run pair</code> in the game’s folder. Type the address and code it shows. Tailscale must be on, on both.</p>
+          <p>On the computer, run <code>pnpm run pair</code> in the game’s folder. Type the address and code it shows. Tailscale must be on, on both.</p>
           <div className="gu-row">
             <label>Address <input className="pair-address" value={address} placeholder="https://your-computer.example.ts.net" inputMode="url" autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} onChange={e => setAddress(e.target.value)} /></label>
             <label>Code <input className="pair-code" value={code} maxLength={12} placeholder="ABCD-EFGH" autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false}

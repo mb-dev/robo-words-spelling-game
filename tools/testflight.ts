@@ -1,5 +1,5 @@
 // Builds the iPad app, uploads it to TestFlight and gives it to tester groups. Apple silicon Mac with Xcode only.
-//   npm run testflight -- [--groups Internal,Friends] [--notes "What to test"] [--build 7] [--attach] [--dry]
+//   pnpm run testflight [--groups Internal,Friends] [--notes "What to test"] [--build 7] [--attach] [--dry]
 //   --groups   TestFlight groups that get the build (default: every group of the app)
 //   --notes    the "What to Test" text testers see
 //   --build    build number (default: highest on App Store Connect + 1)
@@ -78,7 +78,7 @@ async function main() {
     if (!team) throw new Error('No "Apple Distribution" certificate in the keychain; set ASC_TEAM_ID or install one');
     const dir = mkdtempSync(join(tmpdir(), 'robo-testflight-')), archive = join(dir, 'RoboWords.xcarchive'), plist = join(dir, 'export.plist');
     const run = (cmd: string, args: string[]) => { console.log(`> ${cmd} ${args.slice(0, 2).join(' ')} …`); execFileSync(cmd, args, { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] }); };
-    run('npm', ['run', 'ios:sync']);
+    run('pnpm', ['run', 'ios:sync']);
     // The build number goes on the command line, so the project file never changes for a release.
     run('xcodebuild', ['-project', 'ios/App/App.xcodeproj', '-scheme', 'App', '-configuration', 'Release', '-sdk', 'iphoneos', '-destination', 'generic/platform=iOS', '-derivedDataPath', dir, '-archivePath', archive, `DEVELOPMENT_TEAM=${team}`, `CURRENT_PROJECT_VERSION=${number}`, 'CODE_SIGNING_ALLOWED=NO', 'archive']);
     writeFileSync(plist, exportPlist(team, bundle, profile));

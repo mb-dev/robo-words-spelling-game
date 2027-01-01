@@ -14,7 +14,7 @@ If you run the Robo Words server on your own computer, a grown-up can pair the i
 - **What is sent.** Each child's profile: name, levels, settings, stars, presents, the words they have tried and when, and what they wrote for words they missed. It goes only to the computer you chose, over an encrypted connection, and is kept there in the game's database. The same information about children on that computer comes to the iPad. Anyone you let open the game on that computer can see the children's profiles there.
 - **What is not sent.** No record of taps or screens, and nothing to the makers of the app. The computer keeps the word "iPad" and the times it was paired and last connected. Like any connection, a request also carries the iPad's network address and basic system details; the game does not store these.
 - **Tailscale.** The connection normally runs through [Tailscale](https://tailscale.com), a separate service with its own privacy policy, which you install and sign in to yourself. It carries the data encrypted between your own devices.
-- **Stopping.** Choose **Unpair** on the grown-ups page. The iPad stops connecting at once. If the computer was off, also run `npm run pair -- list` and `npm run pair -- remove <id>` there. The iPad and the computer each keep the copy they have.
+- **Stopping.** Choose **Unpair** on the grown-ups page. The iPad stops connecting at once. If the computer was off, also run `pnpm run pair list` and `pnpm run pair remove <id>` there. The iPad and the computer each keep the copy they have.
 
 ## Deleting data
 

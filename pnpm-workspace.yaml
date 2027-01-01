@@ -1,0 +1,7 @@
+# Wait 7 days before taking a new release, so a bad one has time to be found and pulled.
+minimumReleaseAge: 10080
+# Install scripts of dependencies never run. A package that has one must be listed here, or the install stops.
+allowBuilds:
+  esbuild: false # its program comes from @esbuild/<platform>; the script is not needed
+overrides:
+  tar: ^8.1.2

@@ -21,7 +21,7 @@
     "testflight": "tsx tools/testflight.ts"
   },
   "dependencies": {
-    "@capacitor/core": "^8.6.3",
+    "@capacitor/core": "^9.2.1",
     "@capacitor/ios": "^8.6.3",
     "@capacitor/preferences": "^8.0.1",
     "react": "^19.3.1",

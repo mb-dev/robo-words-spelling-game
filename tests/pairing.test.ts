@@ -128,11 +128,11 @@ function ipad(children: Profile[]) {
   const box: { kept: string | null; children: Profile[]; calls: string[]; up: boolean; idle: boolean } = { kept: null, children, calls: [], up: true, idle: true };
   const storage: Mirror = { get: async () => box.kept, set: async s => { box.kept = s; } };
   globalThis.fetch = (async (u: string | URL, init?: RequestInit) => {
-    const s = String(u);
-    if (!s.startsWith('https://mac.example.ts.net')) return realFetch(u, init);
-    box.calls.push(`${init?.method} ${new URL(s).pathname}`);
+    const { origin, pathname, search } = new URL(String(u));
+    if (origin !== 'https://mac.example.ts.net') return realFetch(u, init);
+    box.calls.push(`${init?.method} ${pathname}`);
     if (!box.up) throw new TypeError('Load failed');
-    return realFetch(s.replace('https://mac.example.ts.net', base), init);
+    return realFetch(base + pathname + search, init);
   }) as typeof fetch;
   const local: Local = { read: () => box.children, idle: () => box.idle, apply: ps => { box.children = ps; } };
   return { box, storage, sync: () => sync(local) };

@@ -189,14 +189,14 @@ importers:
   .:
     dependencies:
       '@capacitor/core':
-        specifier: ^8.6.3
-        version: 8.6.3
+        specifier: ^9.2.1
+        version: 9.2.1
       '@capacitor/ios':
         specifier: ^8.6.3
-        version: 8.6.3(@capacitor/core@8.6.3)
+        version: 8.6.3(@capacitor/core@9.2.1)
       '@capacitor/preferences':
         specifier: ^8.0.1
-        version: 8.0.1(@capacitor/core@8.6.3)
+        version: 8.0.1(@capacitor/core@9.2.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -305,8 +305,8 @@ packages:
     engines: {node: '>=22.0.0'}
     hasBin: true
 
-  '@capacitor/core@8.6.3':
-    resolution: {integrity: sha512-WJ/DM2OTriEED5sI4jUyJU0NL3QJ/YenS2+SepW/nghMA5ixFJhm8NqGWdqDYYg+eRtJkjD8PcXtIxy4zTP0PA==}
+  '@capacitor/core@9.2.1':
+    resolution: {integrity: sha512-yckk7ImcP0zO3Ic9bK1SMx32YN8l86Hkfd69a5jBYtwPjfjjsEWrk37vukJLw/15jrUyKkbSvEZ5IHxbXPO8+w==}
 
   '@capacitor/ios@8.6.3':
     resolution: {integrity: sha512-6J51zrE2pjH5SuQJ7n8WfffDGKeK1N504cydhxiuY5R0gfndyIajnhmhPlyA6BYKXObVC3ylwXPBdwFiInGvTA==}
@@ -1323,17 +1323,17 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@capacitor/core@8.6.3':
+  '@capacitor/core@9.2.1':
     dependencies:
       tslib: 2.9.1
 
-  '@capacitor/ios@8.6.3(@capacitor/core@8.6.3)':
+  '@capacitor/ios@8.6.3(@capacitor/core@9.2.1)':
     dependencies:
-      '@capacitor/core': 8.6.3
+      '@capacitor/core': 9.2.1
 
-  '@capacitor/preferences@8.0.1(@capacitor/core@8.6.3)':
+  '@capacitor/preferences@8.0.1(@capacitor/core@9.2.1)':
     dependencies:
-      '@capacitor/core': 8.6.3
+      '@capacitor/core': 9.2.1
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Robo's face (shapes from src/Robot.tsx, colours from src/styles.css) on a solid yellow square. Square corners and no transparency: iOS rounds the icon itself. -->
+  <rect width="1024" height="1024" fill="#ffd84d"/>
+  <g transform="translate(47 168) scale(3.1)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 44V26" fill="none" stroke="#344e80" stroke-width="8"/>
+    <circle cx="150" cy="20" r="10" fill="#ff7f6b" stroke="#fff" stroke-width="4"/>
+    <rect x="30" y="108" width="24" height="64" rx="12" fill="#7295f3" stroke="#344e80" stroke-width="5"/>
+    <rect x="246" y="108" width="24" height="64" rx="12" fill="#7295f3" stroke="#344e80" stroke-width="5"/>
+    <rect x="46" y="44" width="208" height="184" rx="56" fill="#7295f3" stroke="#344e80" stroke-width="5"/>
+    <rect x="64" y="62" width="172" height="146" rx="42" fill="#fff9e9" stroke="#344e80" stroke-width="4"/>
+    <path d="M96 122q15 -18 30 0M174 122q15 -18 30 0" fill="none" stroke="#283b55" stroke-width="7"/>
+    <path d="M80 150q12 -8 24 0M196 150q12 -8 24 0" fill="none" stroke="#ff9e8d" stroke-width="6"/>
+    <path d="M120 154q30 38 60 0z" fill="#ff8d79" stroke="#283b55" stroke-width="6"/>
+  </g>
+</svg>

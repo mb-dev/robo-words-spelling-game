@@ -171,7 +171,7 @@ export function Play({ profile, partner, session, resume, onSave, onExit, onAgai
   }
   function hint() {
     const r = R.current; if (!r || r.status !== 'play' || !r.mode.hints) return;
-    r.hints++; trackWord('hint', { word: r.word, n: r.hints }); reveal(r); sfx('boop'); redraw(); aside('hint', r);
+    r.hints++; trackWord('hint', { word: r.word, n: r.hints }); reveal(r); sfx('boop'); setMood('think'); setTimeout(() => { if (R.current === r) setMood(m => m === 'think' ? 'idle' : m); }, 1200); redraw(); aside('hint', r);
     if ([...r.word].every((_, k) => r.locked[k])) setTimeout(() => void finish(true), 600);
   }
   function check() {
@@ -237,14 +237,14 @@ export function Play({ profile, partner, session, resume, onSave, onExit, onAgai
       const launched = stars >= TEAM_FUEL;
       track('session_end', { kind: 'together', outcome: 'done', stars, launched });
       end.current = { stars, newGear, team: true, launched }; onSave(); R.current = null; setAct(undefined); setShower(launched ? '🚀' : undefined);
-      setMood(launched ? 'cheer' : 'idle'); setStage('summary'); saveSnap(null);
+      setMood(launched ? 'cheer' : 'happy'); setStage('summary'); saveSnap(null);
       if (launched) { sfx('win'); setBurst(b => b + 1); robot.celebrate('rocket', true); } else robot.faceTurn('center');
       return void speak(launched ? 'team_win' : 'team_low');
     }
     const e = (end.current = finishMission(profile, LADDER, p, outcomes.current, starsBefore.current[0]));
     track('session_end', { kind: p.kind, outcome: e.bossPassed ? 'boss_passed' : e.bossFailed ? 'boss_failed' : e.levelDown ? 'level_down' : 'done', stars: e.stars, ...(e.finished ? { finished: true } : {}) });
     profile.missionDay = localDay(); setAct(undefined); setShower(undefined);
-    onSave(); R.current = null; setMood(e.bossFailed || e.levelDown ? 'idle' : 'cheer'); setStage('summary'); saveSnap(null);
+    onSave(); R.current = null; setMood(e.bossFailed || e.levelDown ? 'happy' : 'cheer'); setStage('summary'); saveSnap(null);
     if (!e.bossFailed && !e.levelDown) { sfx('win'); setBurst(b => b + 1); robot.celebrate(e.bossPassed ? 'boss' : 'mission'); }
     await speak(e.finished ? 'wizard' : e.bossPassed ? 'boss_win' : e.bossFailed ? 'boss_retry' : e.levelDown ? 'level_down' : 'done');
     if (e.newGear && alive.current) { await wait(300); void speak('new_gear'); }
@@ -285,7 +285,7 @@ export function Play({ profile, partner, session, resume, onSave, onExit, onAgai
     const rung = LADDER.rungs[p.rung];
     body = (
       <section className="lesson card">
-        <Robot mood="cheer" gear={profile.gear} color={profile.color} size={170} />
+        <Robot mood="happy" gear={profile.gear} color={profile.color} size={170} />
         <p className="eyebrow">{ZONES[rung.zone].icon} {ZONES[rung.zone].name}</p>
         <h1>{rung.icon} {rung.kid}</h1>
         <div className="examples">{rung.examples.map(e => <Example key={e} text={e} />)}</div>
@@ -298,7 +298,7 @@ export function Play({ profile, partner, session, resume, onSave, onExit, onAgai
   } else if (stage === 'resume' && resume) {
     body = (
       <section className="lesson card">
-        <Robot mood="cheer" gear={profile.gear} color={profile.color} size={170} />
+        <Robot mood="happy" gear={profile.gear} color={profile.color} size={170} />
         <h1>Welcome back!</h1>
         <p>Robo saved your place.</p>
         <div className="row"><button className="btn go" onClick={() => { track('resume_go', { kind: resume.kind, word: resume.item.word, index: resume.idx }); unlock(); startItem(resume.item); }}>Keep going ▶</button></div>

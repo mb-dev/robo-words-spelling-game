@@ -4,22 +4,32 @@
   "license": "MIT",
   "description": "Robo Words: a spelling game for children, with an optional robot and recorded voice.",
   "type": "module",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "build": "tsc && vite build",
+    "build:app": "tsc && vite build --mode app",
     "start": "node server.mjs --port 8000",
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc",
     "events": "node tools/events.mjs",
     "audio": "tsx tools/manifest.ts && ~/.cache/kokoro-tts/.venv/bin/python tools/make_audio.py",
     "lint": "biome check .",
-    "profiles": "tsx tools/profiles.ts"
+    "profiles": "tsx tools/profiles.ts",
+    "pair": "node tools/pair.mjs",
+    "ios:sync": "pnpm run build:app && cap sync ios",
+    "ios:open": "cap open ios",
+    "testflight": "tsx tools/testflight.ts"
   },
   "dependencies": {
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/preferences": "^8.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@capacitor/cli": "^8.6.3",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

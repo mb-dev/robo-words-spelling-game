@@ -2,10 +2,17 @@ import { useEffect, useState } from 'react';
 import { onSpeaking } from './audio.js';
 import { COLORS, type Act } from './content/reactions.js';
 
-export type Mood = 'idle' | 'cheer' | 'oops' | 'think';
-const MOUTH: Record<Mood, string> = {
-  idle: 'M126 160q24 22 48 0', cheer: 'M120 154q30 38 60 0z', oops: 'M130 168q20 -12 40 0', think: 'M134 164h32',
+export type Mood = 'idle' | 'happy' | 'cheer' | 'oops' | 'think';
+export const MOUTH: Record<Mood, string> = {
+  idle: 'M126 160q24 22 48 0', happy: 'M118 156q32 26 64 0', cheer: 'M120 154q30 38 60 0z',
+  oops: 'M141 166a9 8 0 1 0 18 0a9 8 0 1 0 -18 0z', think: 'M138 164h32',
 };
+// Round eyes per mood: radii and glint size (think squints and glances up and aside, so its glint is small).
+const EYE: Record<Exclude<Mood, 'cheer'>, { rx: number; ry: number; g: number; dx: number; dy: number }> = {
+  idle: { rx: 12, ry: 16, g: 4, dx: 0, dy: 0 }, happy: { rx: 12, ry: 16, g: 4, dx: 0, dy: 0 },
+  oops: { rx: 13, ry: 18, g: 4.5, dx: 0, dy: 0 }, think: { rx: 12, ry: 9, g: 3, dx: 5, dy: -8 },
+};
+const EYE_X = [111, 189];
 /** Robo, with whatever it has unlocked to wear. */
 export function Robot({ mood = 'idle', gear, color, act, size = 220, onPoke }: { mood?: Mood; gear?: string | null; color?: string | null; act?: Act; size?: number; onPoke?: () => void }) {
   const fill = COLORS.find(c => c.id === color)?.fill;
@@ -23,7 +30,10 @@ export function Robot({ mood = 'idle', gear, color, act, size = 220, onPoke }: {
         <g className="r-eyes">
           {mood === 'cheer'
             ? <><path className="r-smile-eye" d="M96 122q15 -18 30 0" /><path className="r-smile-eye" d="M174 122q15 -18 30 0" /></>
-            : <><ellipse className="r-eye" cx="111" cy="118" rx="12" ry={mood === 'think' ? 9 : 16} /><ellipse className="r-eye" cx="189" cy="118" rx="12" ry={mood === 'think' ? 9 : 16} /></>}
+            : <g transform={`translate(${EYE[mood].dx} ${EYE[mood].dy})`}>{EYE_X.map(x => <g key={x}>
+              <ellipse className="r-eye" cx={x} cy="118" rx={EYE[mood].rx} ry={EYE[mood].ry} />
+              <circle className="r-glint" cx={x + 4} cy={EYE[mood].ry > 10 ? 118 - EYE[mood].ry / 2.7 : 115} r={EYE[mood].g} />
+            </g>)}</g>}
         </g>
         <path className="r-cheek" d="M80 150q12 -8 24 0" /><path className="r-cheek" d="M196 150q12 -8 24 0" />
         <path className="r-mouth" d={MOUTH[mood]} />

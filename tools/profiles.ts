@@ -1,8 +1,8 @@
 /** Manage child profiles on a running game server, over its HTTP API (nothing touches the database file directly).
- *    npm run profiles -- list
- *    npm run profiles -- create "Sam" [--start 0|5|12] [--no-letter-check] [--keyboard]
- *    npm run profiles -- rename <id> "New name"
- *    npm run profiles -- delete <id>
+ *    pnpm run profiles list
+ *    pnpm run profiles create "Sam" [--start 0|5|12] [--no-letter-check] [--keyboard]
+ *    pnpm run profiles rename <id> "New name"
+ *    pnpm run profiles delete <id>
  *  Use --url http://localhost:8000 (the default) to point at another server. */
 import { newProfile, newProfileId, MAX_PROFILES, type Profile } from '../src/engine.js';
 
@@ -14,7 +14,7 @@ const start = take('start'), noCheck = has('no-letter-check'), keyboard = has('k
 const [cmd, ...rest] = args;
 
 async function api(path: string, init?: RequestInit) {
-  const res = await fetch(`${base}${path}`, init).catch(() => { throw new Error(`Cannot reach the game server at ${base}. Start it with: npm start`); });
+  const res = await fetch(`${base}${path}`, init).catch(() => { throw new Error(`Cannot reach the game server at ${base}. Start it with: pnpm start`); });
   const body = (await res.json().catch(() => ({}))) as { error?: string; profiles?: Profile[] };
   if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
   return body;

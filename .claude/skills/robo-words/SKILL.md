@@ -9,12 +9,12 @@ Read `CLAUDE.md` in the repo root first; it has the structure and rules. Never r
 
 ## Set up and run
 
-Needs Node 24+.
+Needs Node 24+ and pnpm (not npm; the version is pinned in `package.json`).
 
 ```sh
-npm ci
-npm run build
-npm start                      # http://localhost:8000, progress in data/robo2.sqlite3
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm start                      # http://localhost:8000, progress in data/robo2.sqlite3
 ```
 
 To try changes without touching real progress, use a spare port and a temporary database:
@@ -32,11 +32,11 @@ Reaching it from other devices: same Wi-Fi at `http://<computer-ip>:8000` if the
 There are no default profiles; the first visit opens a create-profile page. From a terminal, with the server running:
 
 ```sh
-npm run profiles -- list
-npm run profiles -- create "Sam" --start 0        # --start 0 | 5 | 12 (warm-up starting point); --no-letter-check; --keyboard
-npm run profiles -- rename sam "Samantha"
-npm run profiles -- delete sam                    # permanent: confirm with the person first
-npm run profiles -- list --url http://localhost:8031
+pnpm run profiles list
+pnpm run profiles create "Sam" --start 0        # --start 0 | 5 | 12 (warm-up starting point); --no-letter-check; --keyboard
+pnpm run profiles rename sam "Samantha"
+pnpm run profiles delete sam                    # permanent: confirm with the person first
+pnpm run profiles list --url http://localhost:8031
 ```
 
 Or use the grown-ups page (press and hold the button on the first screen, or open `/#grownups`). The API is `GET /api/profiles`, `PUT /api/profiles/:id`, `DELETE /api/profiles/:id`.
@@ -46,18 +46,18 @@ Or use the grown-ups page (press and hold the button on the first screen, or ope
 Edit a `src/content/words-*.txt` file: under the `## level-id` heading (ids are in `RUNG_DEFS` in `src/content/defs.ts`) add `word | emoji | sentence` lines. Lowercase letters only; the sentence must contain the word. Every fourth word of a level is a boss word. Then:
 
 ```sh
-npm test && npm run build
+pnpm test && pnpm run build
 ```
 
-If recorded voice is installed, run `npm run audio` before the build to record the new clips.
+If recorded voice is installed, run `pnpm run audio` before the build to record the new clips.
 
 ## Recorded voice (optional)
 
 Without recordings the browser's speech reads everything, so skip this unless asked. The voice is generated with Kokoro (voice `af_heart`) through mlx-audio; letter sounds are Phonicademy's and must be fetched by the person (sources and set-up commands: README "Recorded voice", CLAUDE.md "Where the sounds come from"). On an Apple silicon Mac with the Kokoro environment at `~/.cache/kokoro-tts` (short path required) and mlx-audio:
 
 ```sh
-npm run audio       # writes missing clips to public/audio/ (w, s, l, r, j folders); re-run is safe
-npm run build
+pnpm run audio       # writes missing clips to public/audio/ (w, s, l, r, j folders); re-run is safe
+pnpm run build
 ```
 
 Delete a clip's `.m4a` to re-record it. Letter sounds (`public/audio/letters/a.mp3` ... `z.mp3`) are not generated and not included: the person must obtain them themselves (see README). Never add audio to git.
@@ -68,4 +68,4 @@ On the grown-ups page, **Robot**: choose "Makeblock mTiny" and enter the address
 
 ## Before you finish
 
-`npm run lint && npm run typecheck && npm test && npm run build` must all pass.
+`pnpm run lint && pnpm run typecheck && pnpm test && pnpm run build` must all pass.

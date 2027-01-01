@@ -5,7 +5,7 @@
   It listens on this computer only; to open it to your Wi-Fi add <string>--host</string><string>0.0.0.0</string> after the port (there is no login).
   1. Copy this file to ~/Library/LaunchAgents/com.example.robo-words.plist
   2. Replace every /path/to/... with real paths (run `which node` for the node path; use the folder you cloned the game into).
-  3. Build once (npm run build), create the log folder (mkdir -p data), then:
+  3. Build once (pnpm run build), create the log folder (mkdir -p data), then:
        launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.example.robo-words.plist
      Stop it with:
        launchctl bootout gui/$(id -u)/com.example.robo-words

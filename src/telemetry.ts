@@ -2,7 +2,9 @@
  *  Never throws, never waits: track() only queues; sending is fire-and-forget. Failed posts are kept (and mirrored to localStorage) and retried. */
 export interface Ev { t: number; who?: string; session?: string; type: string; data?: object }
 
-const URL_ = '/api/events', UNSENT = 'robo2.unsent', DEVICE = 'robo2.device';
+import { APP } from './target.js';
+
+const URL_ = APP ? '' : '/api/events', UNSENT = 'robo2.unsent', DEVICE = 'robo2.device';
 export const MAX_BACKLOG = 1000, FLUSH_AT = 40, FLUSH_EVERY = 5000, PER_POST = 500, RETRY_AFTER = 15000, BEACON_CHUNK = 100;
 
 /** Short device kind from the user agent; iPadOS 13+ pretends to be a Mac, so touch points give it away. */
@@ -96,7 +98,8 @@ function start() {
 }
 
 /** Record something. Safe to call anywhere; returns immediately. */
-export function track(type: string, data?: object) {
+export function track(type: string, data?: object, app = APP) {
+  if (APP || app) return; // app build: nothing about the child is recorded or sent
   try {
     if (!started) start();
     queue.push({ t: Date.now(), ...(ctx.who ? { who: ctx.who } : {}), ...(ctx.session ? { session: ctx.session } : {}), type, ...(data ? { data } : {}) });

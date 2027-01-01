@@ -6,9 +6,13 @@ import { COLORS, JOKES, type Act } from './content/reactions.js';
 import { applyPlacement, bossReady, GEAR, localDay, MAX_PROFILES, newProfile, newProfileId, practiceWords, rungState, type Profile } from './engine.js';
 import { Play, type Session, type Snap } from './Play.js';
 import { Robot } from './Robot.js';
-import { deleteProfile, loadProfiles, loadSnap, loadWhere, saveProfile, saveSnap, saveWhere } from './store.js';
+import { deleteProfile, keepLocal, loadProfiles, loadSnap, loadWhere, saveProfile, saveSnap, saveWhere } from './store.js';
 import { pageInfo, setContext, track } from './telemetry.js';
 import { robot, robotSettings, robotType, ROBOT_TYPES, setRobotSettings, type RobotStatus } from './robots/index.js';
+import { checkGate, gatePrompt, makeGate } from './gate.js';
+import { signupCanGo, signupSteps } from './signup.js';
+import { APP } from './target.js';
+import { PairSection, usePairing } from './Pair.js';
 
 type Screen = { name: 'who' } | { name: 'home' } | { name: 'play'; session: Session; key: number } | { name: 'grownups' };
 
@@ -17,7 +21,7 @@ export function App() {
   const boot = useRef(loadWhere()); // where this device was before a reload
   const [who, setWho] = useState<string>(boot.current?.who ?? '');
   const [screen, setScreen] = useState<Screen>(() => {
-    if (location.hash === '#grownups') return { name: 'grownups' }; // direct link for adults
+    if (!APP && location.hash === '#grownups') return { name: 'grownups' }; // direct link for adults
     const w = boot.current;
     return w?.session ? { name: 'play', session: w.session as Session, key: 0 } : w?.who ? { name: 'home' } : { name: 'who' };
   });
@@ -35,24 +39,27 @@ export function App() {
   const [, redraw] = useReducer((x: number) => x + 1, 0);
   const playKey = useRef(0);
   useEffect(() => { void loadProfiles().then(r => { setProfiles(r.profiles); setOnline(r.online); track('app_load', { ...pageInfo(), online: r.online, resumed: Boolean(boot.current?.session) }); }); }, []);
+  const paired = usePairing(screen.name, profiles, (list, renamed) => {
+    keepLocal(list); setProfiles(list); setWho(w => renamed[w] ?? w);
+  });
   if (!profiles) return <div className="loading">Waking up Robo…</div>;
   const profile = profiles.find(p => p.id === who);
   const save = (p: Profile) => { saveProfile(p, profiles, setOnline); redraw(); };
   const create = (p: Profile) => { const all = [...profiles, p]; setProfiles(all); saveProfile(p, all, setOnline); track('profile_create', { who: p.id }); };
   const remove = (p: Profile) => {
     const rest = profiles.filter(x => x.id !== p.id);
-    setProfiles(rest); void deleteProfile(p.id, rest, setOnline); track('profile_delete', { who: p.id });
+    setProfiles(rest); void deleteProfile(p.id, rest, setOnline); paired.forget(p.id); track('profile_delete', { who: p.id });
     if (who === p.id) setWho('');
   };
   const play = (session: Session) => setScreen({ name: 'play', session, key: ++playKey.current });
 
-  if (screen.name === 'grownups') return <Grownups profiles={profiles} online={online} onSave={save} onCreate={create} onDelete={remove} onBack={() => setScreen({ name: 'who' })} />;
+  if (screen.name === 'grownups') return <Grownups paired={paired} profiles={profiles} online={online} onSave={save} onCreate={create} onDelete={remove} onBack={() => setScreen({ name: 'who' })} />;
   if (profiles.length === 0) return <CreateProfile first existing={profiles} onCreate={p => { create(p); setWho(p.id); setScreen({ name: 'home' }); }} />;
   const together = screen.name === 'play' && screen.session.kind === 'together' ? screen.session : undefined;
   const partner = together && profiles.find(p => p.id === together.partner);
   if (screen.name === 'who' || !profile || (together && !partner)) return (
     <main className="who">
-      <Robot mood="cheer" size={210} onPoke={() => { track('robo_poke', { where: 'who' }); unlock(); sfx('boop'); void say([line('tickle')]); }} />
+      <Robot mood="happy" size={210} onPoke={() => { track('robo_poke', { where: 'who' }); unlock(); sfx('boop'); void say([line('tickle')]); }} />
       <h1>{pair ? 'Who is playing together?' : 'Who is playing?'}</h1>
       <div className="who-buttons">{profiles.map((p, i) => (
         <button key={p.id} className="who-btn" data-n={i % 2} data-picked={pair?.includes(p.id)} aria-pressed={pair ? pair.includes(p.id) : undefined}
@@ -89,7 +96,35 @@ export function App() {
     onBack={() => setScreen({ name: 'who' })} onSave={() => save(profile)} />;
 }
 
+/** App build: after the hold, a grown-up check (digits as words) before the page opens. */
+function Gate({ onPass, onCancel }: { onPass: () => void; onCancel: () => void }) {
+  const [digits] = useState(() => makeGate());
+  const [tapped, setTapped] = useState<number[]>([]);
+  const tap = (d: number) => {
+    const next = [...tapped, d], r = checkGate(digits, next);
+    if (r === 'wrong') onCancel(); else if (r === 'done') onPass(); else setTapped(next);
+  };
+  return (
+    <div className="modal" role="dialog" aria-modal="true" aria-label="Grown-ups only">
+      <div className="card gate-card">
+        <p className="gate-q">{gatePrompt(digits)}</p>
+        <div className="gate-dots" aria-hidden="true">{digits.map((_, i) => <i key={i} data-on={i < tapped.length} />)}</div>
+        <div className="gate-pad">{[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => <button key={d} className="btn gate-key" onClick={() => tap(d)}>{d}</button>)}</div>
+        <button className="btn soft" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
 function HoldButton({ onHold }: { onHold: () => void }) {
+  const [gate, setGate] = useState(false);
+  return <>
+    <HoldPress onHold={APP ? () => setGate(true) : onHold} />
+    {gate && <Gate onPass={() => { setGate(false); onHold(); }} onCancel={() => setGate(false)} />}
+  </>;
+}
+
+function HoldPress({ onHold }: { onHold: () => void }) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [holding, setHolding] = useState(false);
   const log = useRef({ at: 0, type: '', cancelAt: -1 }); // for the event log only
@@ -108,8 +143,7 @@ function HoldButton({ onHold }: { onHold: () => void }) {
 function Home({ profile, onPlay, onBack, onSave }: { profile: Profile; onPlay: () => void; onBack: () => void; onSave: () => void }) {
   const current = LADDER.rungs[profile.rung];
   const boss = profile.placed && bossReady(profile, current);
-  const nowRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { nowRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [profile.rung]);
+  const stoneState = (id: string, index: number) => !profile.placed ? 'locked' : rungState(profile, id).done || index < profile.rung ? 'done' : index === profile.rung && !profile.finished ? 'now' : 'locked';
   const nextGear = GEAR.find(g => g.stars > profile.stars);
   const [gift, setGift] = useState<{ joke: number; color?: string } | null>(null);
   const today = localDay(), opened = profile.giftDay === today, ready = !opened && profile.missionDay === today;
@@ -125,12 +159,12 @@ function Home({ profile, onPlay, onBack, onSave }: { profile: Profile; onPlay: (
     <main className="home">
       {gift && <Gift joke={gift.joke} color={gift.color} profile={profile} onClose={() => setGift(null)} />}
       <header className="home-top">
-        <button className="round-btn" onClick={onBack} aria-label="Change player">👋</button>
+        <button className="back-pill" onClick={onBack} aria-label="Back to players">‹ Players</button>
         <h1>{profile.name}</h1>
         <div className="star-count">⭐ {profile.stars}</div>
       </header>
       <section className="home-main">
-        <Robot mood="cheer" gear={profile.gear} color={profile.color} size={230} onPoke={() => { track('robo_poke', { where: 'home' }); unlock(); sfx('boop'); void say([line('tickle')]); }} />
+        <Robot mood="happy" gear={profile.gear} color={profile.color} size={230} onPoke={() => { track('robo_poke', { where: 'home' }); unlock(); sfx('boop'); void say([line('tickle')]); }} />
         <div className="home-cta">
           {profile.placed
             ? <p className="level-line">{ZONES[current.zone].icon} {ZONES[current.zone].name}<br /><b>{current.icon} {current.kid}</b></p>
@@ -156,16 +190,20 @@ function Home({ profile, onPlay, onBack, onSave }: { profile: Profile; onPlay: (
         {nextGear && <p className="closet-note">{nextGear.stars - profile.stars} more ⭐ for a new surprise</p>}
       </section>
       <section className="map" aria-label="World map">
-        {ZONES.map((zone, z) => (
-          <div key={zone.name} className="zone" style={{ ['--zone' as string]: zone.color }}>
-            <h2>{zone.icon} {zone.name}</h2>
-            <div className="stones">{LADDER.rungs.filter(r => r.zone === z).map(r => {
-              const done = profile.placed && (rungState(profile, r.id).done || r.index < profile.rung);
-              const now = profile.placed && r.index === profile.rung && !profile.finished;
-              return <div key={r.id} ref={now ? nowRef : undefined} className="stone" data-state={done ? 'done' : now ? 'now' : 'locked'} title={r.title}>
-                <span className="stone-icon">{done || now ? r.icon : '🔒'}</span><small>{r.kid}</small>{done && <i>⭐</i>}</div>;
-            })}</div>
-          </div>))}
+        <header className="map-head"><h2>Your journey</h2><p>{profile.placed ? `Level ${Math.min(profile.rung + 1, LADDER.rungs.length)} of ${LADDER.rungs.length}` : 'The warm-up finds your starting level'}</p></header>
+        <div className="zones">{ZONES.map((zone, z) => {
+          const stones = LADDER.rungs.filter(r => r.zone === z).map(r => ({ r, state: stoneState(r.id, r.index) }));
+          const done = stones.filter(s => s.state === 'done').length;
+          const state = done === stones.length ? 'done' : done > 0 || stones.some(s => s.state === 'now') ? 'now' : 'locked';
+          return (
+            <div key={zone.name} className="zone" data-state={state} style={{ ['--zone' as string]: zone.color }}>
+              <div className="zone-head"><span className="zone-icon">{zone.icon}</span><h3>{zone.name}</h3><span className="zone-count">{state === 'done' ? '⭐ Done' : `${done} / ${stones.length}`}</span></div>
+              <div className="zone-bar"><span style={{ width: `${(done / stones.length) * 100}%` }} /></div>
+              <ol className="stones">{stones.map(({ r, state: st }) => (
+                <li key={r.id} className="stone" data-state={st} title={r.title}><span className="stone-dot">{st === 'locked' ? r.index + 1 : r.icon}</span><small>{r.kid}</small></li>))}
+              </ol>
+            </div>);
+        })}</div>
       </section>
     </main>
   );
@@ -212,41 +250,103 @@ const STARTS = [
 ];
 /** Make a child profile: a name, where the warm-up starts looking, and whether each letter is checked as it is placed.
  *  Robo moves a child to the full keyboard on its own when the warm-up places them at "ai / ay" or above; the grown-ups page can change it. */
+const HELPS = [
+  { on: true, icon: '✅', title: 'Letter by letter', note: 'Robo says straight away whether each letter is right. Best for most children.' },
+  { on: false, icon: '📝', title: 'Whole word', note: 'Your child builds the whole word, then Robo checks it.' },
+];
+/** Ref callback for the name field: focus on mount (the lint rule bans autoFocus); module-level so it only runs when the field appears. */
+const focusNow = (el: HTMLInputElement | null) => el?.focus();
 function CreateProfile({ existing, first, onCreate, onCancel }: { existing: Profile[]; first?: boolean; onCreate: (p: Profile) => void; onCancel?: () => void }) {
+  const steps = signupSteps(Boolean(first));
+  const [at, setAt] = useState(0);
   const [name, setName] = useState('');
   const [start, setStart] = useState(0);
   const [letterCheck, setLetterCheck] = useState(true);
-  const clean = name.trim();
-  const full = existing.length >= MAX_PROFILES;
+  const clean = name.trim(), full = existing.length >= MAX_PROFILES, step = steps[at], last = at === steps.length - 1;
+  const ok = signupCanGo(step, clean, full);
+  const next = () => {
+    if (!ok) return;
+    unlock(); sfx('tap');
+    if (last) onCreate(newProfile(newProfileId(clean, existing.map(p => p.id)), clean, { letterCheck, warmupStart: start })); else setAt(at + 1);
+  };
+  const back = () => { if (at > 0) setAt(at - 1); else onCancel?.(); };
+  const pick = (fn: () => void) => () => { unlock(); sfx('place'); fn(); };
   return (
-    <main className="start card create">
-      {first && <Robot mood="cheer" size={110} />}
-      <p className="eyebrow">For a grown-up</p>
-      <h1>{first ? 'Welcome to Robo Words! Create a child profile' : 'Add a child'}</h1>
-      <p>{first ? 'Robo keeps each child’s progress on this computer. You can add more children, rename them or delete them later on the grown-ups page.' : 'Progress is saved separately for each child.'}</p>
-      <label className="field">Name <input value={name} maxLength={20} placeholder="Child’s name" onChange={e => setName(e.target.value)} /></label>
-      <p className="field-label">Where should Robo start looking? A three-minute warm-up then finds the right level.</p>
-      <div className="start-buttons">{STARTS.map(o => (
-        <button key={o.start} type="button" className="btn pick" data-picked={start === o.start} aria-pressed={start === o.start} onClick={() => setStart(o.start)}>{o.icon}<b>{o.title}</b><span>{o.note}</span></button>))}
+    <main className="signup" data-first={Boolean(first)}>
+      <div className="card signup-card">
+        <header className="signup-top">
+          {at > 0 || onCancel ? <button className="round-btn" onClick={back} aria-label={at > 0 ? 'Back' : 'Cancel'}>←</button> : <span />}
+          <div className="signup-dots" role="progressbar" aria-label="Sign-up progress" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={at + 1}>
+            {steps.map((s, i) => <i key={s} data-state={i < at ? 'done' : i === at ? 'now' : 'todo'} />)}</div>
+          <span />
+        </header>
+        <section className="signup-page" key={step}>
+          {step === 'welcome' && <>
+            <Robot mood="happy" size={170} />
+            <p className="eyebrow">For a grown-up</p>
+            <h1>Welcome to Robo Words!</h1>
+            <p>A spelling game that finds your child’s level and grows with them. Setting up takes about a minute.</p>
+            <ul className="signup-points">
+              <li><span>🪜</span>32 levels, from “cat” to “because”</li>
+              <li><span>🎯</span>A short warm-up finds the right level</li>
+              <li><span>🔒</span>Progress stays on this {APP ? 'iPad' : 'computer'}</li>
+            </ul>
+          </>}
+          {step === 'name' && <>
+            <p className="eyebrow">{first ? 'Step 1 of 3' : 'Add a child · step 1 of 3'}</p>
+            <h1>What is your child’s name?</h1>
+            <p>Robo shows it on screen, and each child keeps their own progress.</p>
+            <input className="signup-name" value={name} maxLength={20} placeholder="Child’s name" aria-label="Child’s name" ref={focusNow} autoComplete="off" autoCapitalize="words" enterKeyHint="next"
+              onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') next(); }} />
+          </>}
+          {step === 'start' && <>
+            <p className="eyebrow">Step 2 of 3</p>
+            <h1>Where should Robo start with {clean}?</h1>
+            <p>Pick the closest. A three-minute warm-up then finds the exact level.</p>
+            <fieldset className="options"><legend className="sr-only">Starting point</legend>{STARTS.map(o => (
+              <label key={o.start} className="option" data-on={start === o.start}>
+                <input type="radio" name="start" checked={start === o.start} onChange={pick(() => setStart(o.start))} />
+                <span className="o-icon">{o.icon}</span><span><b>{o.title}</b><small>{o.note}</small></span><i className="o-mark" /></label>))}
+            </fieldset>
+          </>}
+          {step === 'help' && <>
+            <p className="eyebrow">Step 3 of 3</p>
+            <h1>How should Robo check new words?</h1>
+            <p>This applies on new levels, while the letter tray is showing. You can change it later.</p>
+            <fieldset className="options"><legend className="sr-only">How Robo checks</legend>{HELPS.map(o => (
+              <label key={o.title} className="option" data-on={letterCheck === o.on}>
+                <input type="radio" name="help" checked={letterCheck === o.on} onChange={pick(() => setLetterCheck(o.on))} />
+                <span className="o-icon">{o.icon}</span><span><b>{o.title}</b><small>{o.note}</small></span><i className="o-mark" /></label>))}
+            </fieldset>
+          </>}
+          {step === 'ready' && <>
+            <Robot mood="happy" size={130} />
+            <h1>{clean} is ready!</h1>
+            <dl className="signup-summary">
+              <div><dt>Starts at</dt><dd>{STARTS.find(o => o.start === start)?.title}</dd></div>
+              <div><dt>Robo checks</dt><dd>{HELPS.find(o => o.on === letterCheck)?.title}</dd></div>
+            </dl>
+            <p>To add another child or change these later, press and hold “Grown-ups” on the player screen.</p>
+          </>}
+        </section>
+        <footer className="signup-foot">
+          <button className="btn go signup-next" disabled={!ok} onClick={next}>{step === 'welcome' ? 'Get started' : step === 'ready' ? 'Meet Robo ▶' : last ? `Add ${clean || 'child'}` : 'Next'}</button>
+          {full && <p className="offline">At most {MAX_PROFILES} children.</p>}
+        </footer>
       </div>
-      <label className="check"><input type="checkbox" checked={letterCheck} onChange={e => setLetterCheck(e.target.checked)} /> Check each letter as it is placed (on new levels, with the letter tray)</label>
-      <div className="start-buttons">
-        <button className="btn go" disabled={!clean || full} onClick={() => { unlock(); onCreate(newProfile(newProfileId(clean, existing.map(p => p.id)), clean, { letterCheck, warmupStart: start })); }}>Create profile</button>
-        {onCancel && <button className="btn soft" onClick={onCancel}>Cancel</button>}
-      </div>
-      {full && <p className="offline">At most {MAX_PROFILES} children.</p>}
     </main>
   );
 }
 
-function Grownups({ profiles, online, onSave, onCreate, onDelete, onBack }: { profiles: Profile[]; online: boolean; onSave: (p: Profile) => void; onCreate: (p: Profile) => void; onDelete: (p: Profile) => void; onBack: () => void }) {
+function Grownups({ paired, profiles, online, onSave, onCreate, onDelete, onBack }: { paired: ReturnType<typeof usePairing>; profiles: Profile[]; online: boolean; onSave: (p: Profile) => void; onCreate: (p: Profile) => void; onDelete: (p: Profile) => void; onBack: () => void }) {
   const [adding, setAdding] = useState(false);
   const credits = useAudioCredits();
   return (
     <main className="grownups">
       <header className="home-top"><button className="round-btn" onClick={onBack} aria-label="Back">←</button><h1>For grown-ups</h1><div /></header>
-      <p className="note">{online ? 'Progress is saved on this computer.' : 'The computer running the game is not reachable, so changes stay on this device.'}</p>
-      <RobotSection />
+      <p className="note">{APP ? (paired.on ? 'Progress is saved on this iPad and on your computer.' : 'Progress is saved on this iPad.') : online ? 'Progress is saved on this computer.' : 'The computer running the game is not reachable, so changes stay on this device.'}</p>
+      {APP && <p className="note">Privacy: {paired.on ? 'children’s names and progress go to the computer you paired, and nowhere else.' : 'everything stays on this device.'} Robo Words collects nothing, and has no ads, no accounts and no tracking.</p>}
+      {!APP && <RobotSection />}
       {profiles.map(p => {
         const current = LADDER.rungs[p.rung], st = rungState(p, current.id);
         const misses = p.log.filter(l => l.stars < 3).slice(-12).reverse();
@@ -276,7 +376,7 @@ function Grownups({ profiles, online, onSave, onCreate, onDelete, onBack }: { pr
                 Object.assign(p, newProfile(p.id, p.name, { letterCheck: p.letterCheck, warmupStart: p.warmupStart })); onSave(p);
               }}>Erase progress</button>
               <button className="btn soft danger" onClick={() => {
-                if (!window.confirm(`Delete ${p.name}’s profile and all of their progress? This cannot be undone.`)) return;
+                if (!window.confirm(`Delete ${p.name}’s profile and all of their progress${paired.on ? ', here and on the paired computer' : ''}? This cannot be undone.`)) return;
                 onDelete(p);
               }}>Delete profile</button>
             </div>
@@ -286,6 +386,7 @@ function Grownups({ profiles, online, onSave, onCreate, onDelete, onBack }: { pr
       {adding
         ? <CreateProfile existing={profiles} onCreate={p => { onCreate(p); setAdding(false); }} onCancel={() => setAdding(false)} />
         : <button className="btn soft" onClick={() => setAdding(true)}>+ Add a child</button>}
+      {APP && <PairSection paired={paired} />}
       <section className="card gu-card">
         <h2>How it works</h2>
         <ul>
@@ -296,8 +397,8 @@ function Grownups({ profiles, online, onSave, onCreate, onDelete, onBack }: { pr
           <li><b>It adjusts.</b> A perfect mission offers the boss early. Two hard missions in a row step down a level.</li>
         </ul>
         {(credits.voice || credits.letters) && <p className="note">
-          {credits.letters && <>Letter sounds: <a href="https://phonicademy.com/audio-license" target="_blank" rel="noopener">Phonicademy</a>. </>}
-          {credits.voice && <>Robo’s voice: recorded locally with Kokoro (af_heart).</>}</p>}
+          {credits.letters && (APP ? <>Phonics sounds: Phonicademy (phonicademy.com). </> : <>Letter sounds: <a href="https://phonicademy.com/audio-license" target="_blank" rel="noopener">Phonicademy</a>. </>)}
+          {credits.voice && (APP ? <>Robo’s voice: generated with Kokoro (Apache 2.0).</> : <>Robo’s voice: recorded locally with Kokoro (af_heart).</>)}</p>}
       </section>
     </main>
   );

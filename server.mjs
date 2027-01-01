@@ -6,6 +6,7 @@ import { stat, realpath } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import { ipadApi, openPairing } from './pairing.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : fallback; };
@@ -66,6 +67,26 @@ function listEvents(q) {
   const rows = db.prepare(`SELECT id, t, device, who, session, type, data FROM events ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY t DESC, id DESC LIMIT ?`).all(...args);
   return rows.map(r => { let data = null; try { data = r.data ? JSON.parse(r.data) : null; } catch { /* keep null */ } return { ...r, data }; });
 }
+/** What is wrong with a profile sent for this id, or undefined. */
+function checkProfile(body, id) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) || body.id !== id) return 'Profile id does not match';
+  if (typeof body.name !== 'string' || body.name.length > 40) return 'A profile needs a name (up to 40 characters)';
+}
+const pairing = openPairing(db);
+function saveProfile(profile) {
+  const data = JSON.stringify(profile);
+  db.prepare('INSERT INTO profiles (id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at')
+    .run(profile.id, data, new Date().toISOString());
+  db.prepare('DELETE FROM deleted_profiles WHERE id = ?').run(profile.id);
+  return data;
+}
+/** The id is remembered, so a paired iPad removes its copy too instead of sending it back. */
+function deleteProfile(id) {
+  const { changes } = db.prepare('DELETE FROM profiles WHERE id = ?').run(id);
+  if (changes) db.prepare('INSERT OR REPLACE INTO deleted_profiles (id, t) VALUES (?, ?)').run(id, Date.now());
+  return changes;
+}
+const ipad = ipadApi({ db, pairing, json, readBody, checkProfile, saveProfile, deleteProfile });
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? '/', 'http://localhost'), path = decodeURIComponent(url.pathname);
@@ -76,17 +97,15 @@ const server = createServer(async (req, res) => {
       const origin = req.headers.origin;
       if (origin && new URL(origin).host !== req.headers.host) return json(res, 403, { error: 'Cross-origin writes are not allowed' });
       const body = await readBody(req);
-      if (!body || typeof body !== 'object' || Array.isArray(body) || body.id !== put[1]) return json(res, 400, { error: 'Profile id does not match' });
-      if (typeof body.name !== 'string' || body.name.length > 40) return json(res, 400, { error: 'A profile needs a name (up to 40 characters)' });
-      db.prepare('INSERT INTO profiles (id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at')
-        .run(put[1], JSON.stringify(body), new Date().toISOString());
+      const problem = checkProfile(body, put[1]);
+      if (problem) return json(res, 400, { error: problem });
+      saveProfile(body);
       return json(res, 200, { ok: true });
     }
     if (put && req.method === 'DELETE') {
       const origin = req.headers.origin;
       if (origin && new URL(origin).host !== req.headers.host) return json(res, 403, { error: 'Cross-origin writes are not allowed' });
-      const out = db.prepare('DELETE FROM profiles WHERE id = ?').run(put[1]);
-      return out.changes ? json(res, 200, { ok: true }) : json(res, 404, { error: 'No such profile' });
+      return deleteProfile(put[1]) ? json(res, 200, { ok: true }) : json(res, 404, { error: 'No such profile' });
     }
     if (path === '/api/events' && req.method === 'GET') {
       const events = listEvents(url.searchParams);
@@ -98,6 +117,7 @@ const server = createServer(async (req, res) => {
       const out = storeEvents(await readBody(req, EVENTS_MAX_BYTES));
       return out.error ? json(res, out.status, { error: out.error }) : json(res, 200, { ok: true, n: out.n });
     }
+    if (path.startsWith('/api/ipad/')) return await ipad(req, res, path);
     if (path.startsWith('/api/')) return json(res, 404, { error: 'Not found' });
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'Method not allowed' });
     const base = await realpath(dist);
